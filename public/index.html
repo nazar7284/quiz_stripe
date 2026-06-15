@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IT Quiz & Checkout</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #f4f7f6;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .quiz-container {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 450px;
+        text-align: center;
+      }
+      .step {
+        display: none;
+      }
+      .step.active {
+        display: block;
+      }
+      h2 {
+        color: #333;
+        margin-bottom: 20px;
+      }
+      .btn {
+        background: #635bff;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+        width: 100%;
+        margin-top: 15px;
+      }
+      .btn:hover {
+        background: #4b45ce;
+      }
+      .options {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 15px;
+      }
+      .option-btn {
+        background: #fff;
+        border: 2px solid #e0e0e0;
+        padding: 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        text-align: left;
+        font-size: 15px;
+        transition: all 0.2s;
+      }
+      .option-btn:hover {
+        border-color: #635bff;
+        background: #f8f8ff;
+      }
+      .loader {
+        display: none;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #635bff;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="quiz-container">
+      <div class="step active" id="step1">
+        <h2>Питання 1: Яку технологію ви частіше використовуєте?</h2>
+        <div class="options">
+          <button class="option-btn" onclick="nextStep(1, 'React/Next.js')">
+            React / Next.js
+          </button>
+          <button class="option-btn" onclick="nextStep(1, 'Node.js')">
+            Node.js (Backend)
+          </button>
+          <button class="option-btn" onclick="nextStep(1, 'Інше')">Інше</button>
+        </div>
+      </div>
+
+      <div class="step" id="step2">
+        <h2>Питання 2: Який у вас досвід в розробці?</h2>
+        <div class="options">
+          <button class="option-btn" onclick="nextStep(2, 'Junior')">
+            Менше 1 року
+          </button>
+          <button class="option-btn" onclick="nextStep(2, 'Middle')">
+            1–3 роки
+          </button>
+          <button class="option-btn" onclick="nextStep(2, 'Senior')">
+            3+ років
+          </button>
+        </div>
+      </div>
+
+      <div class="step" id="step3">
+        <h2>Питання 3: Чи використовуєте ви AI у своїй роботі?</h2>
+        <div class="options">
+          <button class="option-btn" onclick="nextStep(3, 'Регулярно')">
+            Так, регулярно (Claude/Cursor)
+          </button>
+          <button class="option-btn" onclick="nextStep(3, 'Інколи')">
+            Інколи для дрібних задач
+          </button>
+          <button class="option-btn" onclick="nextStep(3, 'Ні')">
+            Ні, пишу все сам
+          </button>
+        </div>
+      </div>
+
+      <div class="step" id="step-pay">
+        <h2>Результати готові!</h2>
+        <p>
+          Щоб отримати персональний план розвитку на основі ваших відповідей,
+          перейдіть до оплати матеріалу.
+        </p>
+        <button class="btn" id="pay-btn" onclick="redirectToCheckout()">
+          Перейти до оплати ($1)
+        </button>
+        <div class="loader" id="loader"></div>
+      </div>
+    </div>
+
+    <script>
+      const answers = {};
+
+      function nextStep(currentStep, answer) {
+        answers[`question_${currentStep}`] = answer;
+        document
+          .getElementById(`step${currentStep}`)
+          .classList.remove("active");
+
+        const nextStepNum = currentStep + 1;
+        if (document.getElementById(`step${nextStepNum}`)) {
+          document.getElementById(`step${nextStepNum}`).classList.add("active");
+        } else {
+          document.getElementById("step-pay").classList.add("active");
+        }
+      }
+
+      async function redirectToCheckout() {
+        document.getElementById("pay-btn").style.display = "none";
+        document.getElementById("loader").style.display = "block";
+
+        try {
+          const response = await fetch("/create-checkout-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers }),
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.error || "Помилка сервера");
+          }
+          if (data.url) {
+            window.location.href = data.url; // Редірект на Stripe
+          } else {
+            throw new Error("Сервер не повернув URL для оплати");
+          }
+        } catch (err) {
+          console.error(err);
+          alert(err.message || "Сталася помилка. Спробуйте ще раз.");
+          document.getElementById("pay-btn").style.display = "block";
+          document.getElementById("loader").style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>
